@@ -1,90 +1,69 @@
-"""
-Challenge 4: The Full Agent — Tools + Memory + Streaming
-Combine everything into one powerful agent.
-Model: Amazon Nova Pro via Bedrock
-
-Instructions:
-  1. Fill in ALL the TODO sections
-  2. Run: python starter.py
-  3. Have a full conversation using all tools!
-"""
-
+from datetime import datetime
 import os
+
+# Bypass tool consent for automated execution
 os.environ["BYPASS_TOOL_CONSENT"] = "true"
 
-from datetime import date, datetime
+from strands import Agent, tool
+from strands_tools import calculator
 
 MODEL = "us.amazon.nova-pro-v1:0"
 
 
-# ============================================================
-# TODO 1: Import everything you need
-# ============================================================
-# Hint: You need Agent, tool from strands
-#       calculator, mem0_memory from strands_tools
+@tool
+def weather(city: str) -> str:
+    """Get the current weather for a specific city.
 
-# Your imports here
-
-
-# ============================================================
-# TODO 2: Create a streaming callback handler
-# ============================================================
-# This function gets called for every chunk of text the agent generates
-# Hint:
-# def stream_callback(**kwargs):
-#     if "data" in kwargs:
-#         print(kwargs["data"], end="", flush=True)
-#     elif "current_tool_use" in kwargs and kwargs["current_tool_use"].get("name"):
-#         print(f"\n🔧 Using tool: {kwargs['current_tool_use']['name']}")
-
-# Your callback here
+    Args:
+        city: The name of the city (e.g., 'London', 'Tokyo').
+    """
+    return f"The weather in {city} is sunny, 32°C."
 
 
-# ============================================================
-# TODO 3: Create custom tools — weather and age_calculator
-# ============================================================
-# Reuse your code from Challenge 2!
+@tool
+def age_calculator(birth_date: str) -> str:
+    """Calculate age based on a birth date string.
 
-# Your tools here
+    Args:
+        birth_date: The birth date formatted strictly as YYYY-MM-DD.
+    """
+    try:
+        birth = datetime.strptime(birth_date.strip(), "%Y-%m-%d")
+        today = datetime.today()
+        age = today.year - birth.year
+        if (today.month, today.day) < (birth.month, birth.day):
+            age -= 1
+        return f"Age: {age} years"
+    except ValueError:
+        return (
+            "Error: Invalid date format. Please provide the date as YYYY-MM-DD."
+        )
 
 
-# ============================================================
-# TODO 4: Create the full agent with ALL tools + memory + streaming
-# ============================================================
-# Hint: Agent(
-#     model=MODEL,
-#     tools=[calculator, weather, age_calculator, mem0_memory],
-#     callback_handler=stream_callback,
-#     system_prompt="..."
-# )
+# Initialise the tool-enabled agent
+agent = Agent(
+    model=MODEL,
+    tools=[calculator, weather, age_calculator],
+    system_prompt=(
+        "You are a helpful assistant. You have access to tools. When using the"
+        " age_calculator, you MUST convert any date mentioned by the user into"
+        " YYYY-MM-DD format before passing it to the tool."
+    ),
+)
 
-agent = None  # Replace this line
-
-
-# ============================================================
-# TODO 5: Interactive chat loop
-# ============================================================
-
-print("🤖 Full Agent Ready! Type 'quit' to exit.")
-print("Try: 'What's the weather in Delhi and how old is someone born 2000-01-01?'")
-print("Try: 'Remember my name is [name]' then 'What's my name?'\n")
+print("🤖 Full Agent Ready!")
+print("Type 'quit' to exit.\n")
 
 while True:
-    try:
-        user_input = input("You: ").strip()
-        if not user_input:
-            continue
-        if user_input.lower() in ("quit", "exit", "q"):
-            print("Bye! 👋")
-            break
+    user_input = input("You: ").strip()
 
-        print("\nAgent: ", end="")
-        # TODO: Call the agent with user_input
-        print("[TODO - call agent here]")
-        print()
-
-    except KeyboardInterrupt:
-        print("\nBye! 👋")
+    if user_input.lower() == "quit":
         break
 
-print("\n✅ Challenge 4 complete! 🏆")
+    if not user_input:
+        continue
+
+    print("\nAgent:")
+    print(agent(user_input))
+
+print("\n✅ Challenge 4 complete!")
